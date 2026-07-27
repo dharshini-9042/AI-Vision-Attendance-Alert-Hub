@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Face Attendance & Parent Alert System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0b0f19; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: #111827; border-bottom: 1px solid #1e293b; }
+        .card { background: #111827; border: 1px solid #1e293b; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
+        .form-control { background-color: #1e293b !important; border: 1px solid #334155 !important; color: #ffffff !important; font-weight: 500; }
+        .form-control::placeholder { color: #94a3b8 !important; }
+        .form-control:focus { border-color: #38bdf8 !important; box-shadow: 0 0 0 0.25rem rgba(56, 189, 248, 0.2) !important; }
+        .video-box { border-radius: 12px; overflow: hidden; border: 2px solid #0284c7; box-shadow: 0 0 20px rgba(2, 132, 199, 0.3); background: #000; }
+        .video-box img { width: 100%; height: auto; display: block; }
+        .btn-neon { background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: white; border: none; font-weight: 600; }
+        .btn-neon:hover { color: white; opacity: 0.9; }
+        .table-dark { --bs-table-bg: #111827; --bs-table-border-color: #1e293b; }
+    </style>
+</head>
+<body onclick="enableAudio()">
+
+    <nav class="navbar navbar-dark py-3 mb-4">
+        <div class="container-fluid px-4">
+            <span class="navbar-brand mb-0 h1 fs-4 fw-bold text-info">
+                <i class="fa-solid fa-microchip me-2"></i> AI Vision Attendance & Alert Hub
+            </span>
+            <div class="text-secondary small fw-semibold" id="liveClock"></div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+        
+        <!-- Metrics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card p-3 d-flex flex-row align-items-center justify-content-between">
+                    <div>
+                        <span class="text-secondary small fw-bold">REGISTERED STUDENTS</span>
+                        <h2 class="fw-bold mb-0 text-info">{{ total }}</h2>
+                    </div>
+                    <i class="fa-solid fa-users fs-1 text-info opacity-25"></i>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 d-flex flex-row align-items-center justify-content-between">
+                    <div>
+                        <span class="text-secondary small fw-bold">PRESENT TODAY</span>
+                        <h2 class="fw-bold mb-0 text-success" id="presentCount">{{ present }}</h2>
+                    </div>
+                    <i class="fa-solid fa-user-check fs-1 text-success opacity-25"></i>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card p-3 d-flex flex-row align-items-center justify-content-between">
+                    <div>
+                        <span class="text-secondary small fw-bold">SYSTEM STATUS</span>
+                        <h5 class="fw-bold mb-0 text-warning mt-1"><i class="fa-solid fa-signal me-1"></i> Active & Syncing</h5>
+                    </div>
+                    <i class="fa-solid fa-bolt fs-1 text-warning opacity-25"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Camera Feed -->
+            <div class="col-lg-7">
+                <div class="card p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="m-0 fw-bold text-light"><i class="fa-solid fa-camera me-2 text-info"></i> Live Recognition Feed</h5>
+                        <a href="/train" class="btn btn-warning btn-sm fw-bold"><i class="fa-solid fa-brain me-1"></i> Train AI System</a>
+                    </div>
+                    <div class="video-box">
+                        <img src="{{ url_for('video_feed') }}" alt="Camera Stream Loading...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Registration Box -->
+            <div class="col-lg-5">
+                <div class="card p-4 h-100">
+                    <h5 class="fw-bold mb-3 text-light"><i class="fa-solid fa-user-plus me-2 text-info"></i> Register New Student</h5>
+                    
+                    <form id="regForm" action="/register" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label text-light fw-bold small">Roll Number</label>
+                            <input type="text" name="roll_no" class="form-control" placeholder="Enter Roll No (e.g. 101)" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-light fw-bold small">Student Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="Enter Full Name" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label text-light fw-bold small">Department</label>
+                                <input type="text" name="department" class="form-control" placeholder="CSE / IT / ECE" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label text-light fw-bold small">Year</label>
+                                <input type="text" name="year" class="form-control" placeholder="I / II / III / IV" required>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-light fw-bold small">Parent's Phone Number</label>
+                            <input type="text" name="phone" class="form-control" placeholder="WhatsApp / Mobile Number" required>
+                        </div>
+                        <button type="submit" class="btn btn-neon w-100 py-2">
+                            <i class="fa-solid fa-camera-retro me-2"></i> Save & Capture Photo Samples
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs and Management -->
+        <div class="row mt-4">
+            <div class="col-lg-8">
+                <div class="card p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold m-0 text-light"><i class="fa-solid fa-clipboard-user me-2 text-info"></i> Today's Attendance Logs</h5>
+                        <div>
+                            <a href="/export" class="btn btn-success btn-sm me-2"><i class="fa-solid fa-file-excel me-1"></i> Export Excel</a>
+                            <a href="/clear_attendance" class="btn btn-outline-danger btn-sm" onclick="return confirm('Clear logs?')"><i class="fa-solid fa-trash me-1"></i> Clear Logs</a>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover align-middle" id="attendanceTable">
+                            <thead>
+                                <tr class="text-secondary small">
+                                    <th>ROLL NO</th>
+                                    <th>NAME</th>
+                                    <th>DEPT</th>
+                                    <th>TIME</th>
+                                    <th>PARENT ALERT</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if records %}
+                                    {% for row in records %}
+                                    <tr data-roll="{{ row[0] }}" data-name="{{ row[1] }}">
+                                        <td class="fw-bold text-info">{{ row[0] }}</td>
+                                        <td>{{ row[1] }}</td>
+                                        <td>{{ row[2] }}</td>
+                                        <td>{{ row[4] }}</td>
+                                        <td>
+                                            {% if students.get(row[0]) %}
+                                                <a href="https://wa.me/91{{ students[row[0]]['phone'] }}?text=Dear%20Parent,%20your%20ward%20{{ row[1] }}%20has%20reached%20college%20and%20marked%20attendance%20at%20{{ row[4] }}." 
+                                                   target="_blank" class="btn btn-sm btn-outline-success">
+                                                    <i class="fa-brands fa-whatsapp me-1"></i> Send Parent Alert
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted small">No Phone</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr id="emptyRow">
+                                        <td colspan="5" class="text-center text-muted py-4">No attendance records logged today.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delete & Database Box -->
+            <div class="col-lg-4">
+                <div class="card p-4 mb-4">
+                    <h5 class="fw-bold mb-3 text-light"><i class="fa-solid fa-users-gear me-2 text-info"></i> Registered Students</h5>
+                    <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+                        <table class="table table-dark table-sm align-middle">
+                            <thead>
+                                <tr class="text-secondary small">
+                                    <th>ROLL</th>
+                                    <th>NAME</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if registered_students %}
+                                    {% for st in registered_students %}
+                                    <tr>
+                                        <td class="fw-bold text-info">{{ st[0] }}</td>
+                                        <td class="small">{{ st[1] }}</td>
+                                        <td>
+                                            <a href="/delete_student/{{ st[0] }}" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="return confirm('Delete student {{ st[1] }}?')">
+                                                <i class="fa-solid fa-user-minus"></i> Delete
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted small py-3">No students registered yet.</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Clock Function
+        setInterval(() => {
+            document.getElementById('liveClock').innerText = new Date().toLocaleString();
+        }, 1000);
+
+        // Auto Clear Form Function
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('registered')) {
+                document.getElementById("regForm").reset();
+                alert("Student details saved! Please look at the camera to capture 30 face samples.");
+                window.history.replaceState({}, document.title, "/");
+            }
+        };
+
+        // Automatic Live Update without Refreshing Page (Fixes Export Excel issue)
+        setInterval(function() {
+            fetch('/')
+                .then(response => response.text())
+                .then(html => {
+                    let parser = new DOMParser();
+                    let doc = parser.parseFromString(html, 'text/html');
+                    
+                    let newTable = doc.querySelector('#attendanceTable tbody').innerHTML;
+                    document.querySelector('#attendanceTable tbody').innerHTML = newTable;
+                    
+                    let newPresent = doc.querySelector('#presentCount').innerText;
+                    document.querySelector('#presentCount').innerText = newPresent;
+                }).catch(err => console.log(err));
+        }, 2000);
+
+        // Voice Alert Logic
+        let announcedRolls = new Set();
+
+        function enableAudio() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.resume();
+            }
+        }
+
+        function speakWelcome(name) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            let text = "Welcome " + name + ", your attendance is marked";
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        setInterval(function() {
+            let firstRow = document.querySelector("#attendanceTable tbody tr[data-roll]");
+            if (firstRow) {
+                let rollNo = firstRow.getAttribute("data-roll");
+                let name = firstRow.getAttribute("data-name");
+
+                if (rollNo && name && !announcedRolls.has(rollNo)) {
+                    announcedRolls.add(rollNo);
+                    speakWelcome(name);
+                }
+            }
+        }, 1500);
+    </script>
+</body>
+</html>
